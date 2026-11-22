@@ -42,7 +42,7 @@
     var m = showModal('<h3>How it works</h3>' +
       '<div class="line"><b>Bills</b> have an amount and a deadline. Pay them in full before the day they are due or you get a late fee and a strike. 3 strikes and you are done. Seven clean days wipe one strike.</div>' +
       '<div class="line"><b>Energy</b> pays for every hustle and research. At zero you head to bed and a new day starts. Pay your bills first.</div>' +
-      '<div class="line"><b>Hustles</b> are skill games. Do them well and you earn more. New, better-paying hustles unlock as the days go by.</div>' +
+      '<div class="line"><b>Hustles</b> are skill games. Do them well and you earn more. New, better-paying hustles unlock as the days go by. The Reel Stopper arcade (day 3) is a pure timing game with bigger bets and bonuses.</div>' +
       '<div class="line"><b>Market</b> is made-up companies. Prices move up and down every day. You can lose money, and a trade fee costs $2 every time.</div>' +
       '<div class="line"><b>Shop</b> upgrades make you stronger. The Foreseer brings you luck: lucky hustle payouts, better surprises and a free daily vision.</div>' +
       '<button class="btn big gold" id="mOk">LET\'S GO</button>');
@@ -108,11 +108,25 @@
       var lo = P.hustlePay(S, k, 0), hi = P.hustlePay(S, k, 1), fresh = H.unlock > 1 && S.day - H.unlock < 2;
       html += '<div class="card"><div class="row"><div><div class="nm">' + H.name + (fresh ? '<span class="tag new">NEW</span>' : '') + '<span class="sub">' + H.desc + '</span></div></div><div class="amt">' + M(lo) + '-' + M(hi) + '</div></div><button class="btn big gold" style="margin-bottom:2px" data-h="' + k + '"' + (S.energy < 1 ? ' disabled' : '') + '>WORK (1 ENERGY)</button></div>';
     });
+    var A = P.ARC;
+    if (S.day >= A.unlock) html += '<div class="card" style="background:#ffe1f0"><div class="row"><div class="nm">Reel Stopper<span class="sub">Arcade. ' + A.entry + ' energy to enter, then play as many spins as you like. Your timing decides everything.</span></div></div><button class="btn big pink" style="margin-bottom:2px" id="reelGo"' + (S.energy < A.entry ? ' disabled' : '') + '>ENTER (' + A.entry + ' ENERGY)</button></div>';
+    else html += '<div class="card locked"><div class="nm">Reel Stopper<span class="sub">Arcade unlocks on day ' + A.unlock + '</span></div></div>';
     if (nextLock) html += '<div class="card locked"><div class="nm">' + nextLock.name + '<span class="sub">Unlocks on day ' + nextLock.unlock + ' (pays up to ' + M(P.hustlePay(S, Object.keys(P.HUSTLES).filter(function (k) { return P.HUSTLES[k] === nextLock; })[0], 1)) + ')</span></div></div>';
     if (S.energy < 1) html += '<button class="btn big" id="hDone">OUT OF ENERGY. SLEEP</button>';
     screen.innerHTML = html;
     Array.prototype.forEach.call(screen.querySelectorAll('[data-h]'), function (b) { b.onclick = function () { playHustle(b.dataset.h); }; });
     if ($('hDone')) $('hDone').onclick = sleepConfirm;
+    if ($('reelGo')) $('reelGo').onclick = openReel;
+  }
+  function openReel() {
+    if (!P.arcEnter(S)) return toast('Need ' + P.ARC.entry + ' energy');
+    hud(); P.save(S);
+    var m = showModal('<div id="rh"></div>');
+    miniStop = window.Reel.open(S, m.querySelector('#rh'), { onChange: hud, onLeave: function (net, spins) {
+      miniStop = null; P.save(S);
+      var m2 = showModal('<h3>Session over</h3><div class="sub">Reel Stopper</div><div class="amt" style="font-size:44px;color:' + (net >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (net >= 0 ? '+' : '') + M(net) + '</div><p class="sub">' + spins + ' spin' + (spins === 1 ? '' : 's') + '</p><button class="btn big gold" id="rlOk">BACK</button>');
+      hud(); m2.querySelector('#rlOk').onclick = function () { closeModal(); render(); if (S.energy <= 0) outOfEnergy(); };
+    } });
   }
   function playHustle(kind) {
     if (!P.spendEnergy(S, 1)) return toast('No energy left');

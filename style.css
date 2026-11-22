@@ -94,3 +94,13 @@ input.num{width:100%;font-family:var(--ff);font-weight:700;font-size:28px;backgr
 .hole.up:after{content:"";position:absolute;left:22%;right:22%;top:12%;bottom:18%;background:var(--mint);border:3px solid var(--ink);border-radius:50% 50% 40% 40%;background-image:radial-gradient(circle at 32% 38%,#fff 0 7px,transparent 8px),radial-gradient(circle at 68% 38%,#fff 0 7px,transparent 8px)}
 .hole.bonk:after{content:"";position:absolute;left:22%;right:22%;top:30%;bottom:18%;background:var(--pink);border:3px solid var(--ink);border-radius:50%}
 .sparkle{animation:twinkle .7s ease-in-out infinite alternate}
+
+.reels{position:relative;display:flex;gap:8px;width:100%;background:var(--ink);padding:8px;border-radius:22px}
+.reel{position:relative;flex:1;height:222px;background:#fff;border:3px solid var(--ink);border-radius:14px;overflow:hidden}
+.rcell{position:absolute;left:0;right:0;top:0;height:74px;display:flex;align-items:center;justify-content:center}
+.ricon{width:54px;height:54px}
+.payline{position:absolute;left:2px;right:2px;top:calc(8px + 74px + 3px);height:74px;border:4px solid var(--pink);border-radius:14px;pointer-events:none;box-shadow:0 0 12px #ff7eb388}
+.rrow{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:14px;color:var(--mut);font-weight:600;gap:8px}
+.rpay{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pchip{display:flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:0 8px 0 2px;font-size:13px;font-weight:700}
+.pchip .ricon{width:22px;height:22px}

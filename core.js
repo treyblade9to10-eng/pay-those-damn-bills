@@ -167,6 +167,35 @@
     return S.tip;
   }
 
+
+  /* ---------- Reel Stopper (skill arcade: NO randomness, timing decides) ---------- */
+  var ARC = {
+    unlock: 3, entry: 4, N: 12,
+    icons: ['cherry', 'lemon', 'bell', 'star', 'seven', 'diamond'],
+    names: { cherry: 'Cherry', lemon: 'Lemon', bell: 'Bell', star: 'Star', seven: 'Lucky 7', diamond: 'Diamond' },
+    mult: { cherry: 1.2, lemon: 1.55, bell: 2.0, star: 5, seven: 6.5, diamond: 8 },
+    tiers: [{ b: 1, bonus: 1.0, speed: 1.0 }, { b: 5, bonus: 1.1, speed: 1.1 }, { b: 10, bonus: 1.25, speed: 1.25 }],
+    pairBack: 0.4
+  };
+  // each reel is blocks of icons in fixed order, rotated differently per reel (always the same: no luck)
+  (function () {
+    var base = ['cherry','cherry','cherry','cherry','lemon','lemon','lemon','bell','bell','star','seven','diamond'];
+    ARC.strips = [0, 5, 9].map(function (r) { return base.map(function (_, i) { return base[(i + r) % 12]; }); });
+  })();
+  function arcScale(S) { return Math.max(1, Math.round(budgetFor(S.day) / 55)); }
+  function arcBet(S, tier) { return ARC.tiers[tier].b * arcScale(S); }
+  function arcSpeed(n, tier) { return (8 + 1.3 * n) * ARC.tiers[tier].speed; } // slots per second
+  function arcIconAt(reel, pos) { var N = ARC.N; return ARC.strips[reel][((Math.round(pos) % N) + N) % N]; }
+  function arcPayout(S, icons, tier) {
+    var bet = arcBet(S, tier);
+    if (icons[0] === icons[1] && icons[1] === icons[2]) return { kind: 'three', icon: icons[0], pay: Math.round(bet * ARC.mult[icons[0]] * ARC.tiers[tier].bonus) };
+    if (icons[0] === icons[1] || icons[1] === icons[2] || icons[0] === icons[2]) return { kind: 'pair', pay: Math.round(bet * ARC.pairBack) };
+    return { kind: 'miss', pay: 0 };
+  }
+  function arcEnter(S) { if (S.day < ARC.unlock) return false; return spendEnergy(S, ARC.entry); }
+  function arcSpinCost(S, tier) { var b = arcBet(S, tier); if (S.cash < b) return false; S.cash -= b; return true; }
+  function arcCollect(S, pay) { S.cash += pay; S.stats.earned += pay; trackPeak(S); }
+
   /* ---------- day rollover ---------- */
   function endDay(S) {
     var sum = { lines: [], late: [], moves: [], event: null, news: [], day: S.day, over: false };
@@ -250,7 +279,7 @@
   function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)); } catch (e) { return null; } }
 
   root.PTDB = {
-    COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, unlocked: unlocked, tipAcc: tipAcc, TRADE_FEE: TRADE_FEE,
+    ARC: ARC, arcScale: arcScale, arcBet: arcBet, arcSpeed: arcSpeed, arcIconAt: arcIconAt, arcPayout: arcPayout, arcEnter: arcEnter, arcSpinCost: arcSpinCost, arcCollect: arcCollect, COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, unlocked: unlocked, tipAcc: tipAcc, TRADE_FEE: TRADE_FEE,
     newState: newState, maxEnergy: maxEnergy, net: net, owed: owed, money: money,
     spendEnergy: spendEnergy, finishHustle: finishHustle, hustlePay: hustlePay, payBill: payBill,
     buyUpgrade: buyUpgrade, upgCost: upgCost, buyCoffee: buyCoffee, coffeeCost: coffeeCost,
