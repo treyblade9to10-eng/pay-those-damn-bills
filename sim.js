@@ -2,14 +2,15 @@
 var P = require('./core.js');
 global.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
 var runs = +process.argv[2] || 200, Q = +(process.argv[3] || 0.7), UP = process.argv[4] !== '0';
+function best(S){var b='wash',m=0;for(var k in P.HUSTLES){if(P.unlocked(S,k)&&P.HUSTLES[k].base>m){m=P.HUSTLES[k].base;b=k}}return b}
 function play() {
   var S = P.newState();
   for (var guard = 0; guard < 400 && !S.over; guard++) {
     // buy upgrades when comfortable
-    if (UP) for (var k of ['skills', 'shoes']) {
+    if (UP) for (var k of ['skills', 'shoes', 'luck']) {
       while (S.up[k] < P.UPG[k].max && S.cash > P.upgCost(S, k) + P.owed(S) * 0.6 && S.day < 80) { if (!P.buyUpgrade(S, k)) break; }
     }
-    while (S.energy > 0) { var q = Math.max(0, Math.min(1, Q + (Math.random() - 0.5) * 0.4)); P.finishHustle(S, 'wash', q); S.energy--; }
+    while (S.energy > 0) { var q = Math.max(0, Math.min(1, Q + (Math.random() - 0.5) * 0.4)); P.finishHustle(S, best(S), q); S.energy--; }
     S.bills.slice().sort((a, b) => a.due - b.due).forEach(b => P.payBill(S, b.id, S.cash));
     P.endDay(S);
   }

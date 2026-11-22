@@ -31,21 +31,31 @@
     { n: 'Student Loan', w: 1.6, dl: 7 }, { n: 'Vet Bill', w: 1.1, dl: 4 }, { n: 'Gym Fees', w: 0.5, dl: 5 },
     { n: 'Streaming Combo', w: 0.55, dl: 4 }, { n: 'Hospital Bill', w: 1.9, dl: 7 }
   ];
-  function budgetFor(day) { return 55 * Math.pow(1.08, day - 1); }
+  function budgetFor(day) { return 55 * Math.pow(1.12, day - 1); }
 
   var UPG = {
     shoes: { name: 'Comfy Shoes', desc: '+1 max energy per day', base: 140, mult: 1.7, max: 10 },
     skills: { name: 'Hustle Skills', desc: '+18% pay on every hustle', base: 110, mult: 1.65, max: 10 },
+    luck: { name: 'The Foreseer', desc: 'Boosted luck: lucky hustles, better events, a daily vision', base: 300, mult: 2.1, max: 5 },
     analyst: { name: 'Analyst Subscription', desc: 'Research tips get more accurate', base: 450, mult: 2.2, max: 3 }
   };
   function upgCost(S, k) { return r5(UPG[k].base * Math.pow(UPG[k].mult, S.up[k])); }
   function coffeeCost(S) { return r5(15 + S.day * 2.5); }
 
   var HUSTLES = {
-    wash: { name: 'Car Wash', desc: 'Time your scrubs', base: 22 },
-    register: { name: 'Corner Store Register', desc: 'Count change fast', base: 24 },
-    shelves: { name: 'Stock the Shelves', desc: 'Remember the pattern', base: 26 }
+    wash:    { name: 'Cloud Car Wash',        desc: 'Time your scrubs',            base: 22,  unlock: 1,  mg: 'wash', p: { n: 5, s: 1 } },
+    register:{ name: 'Gumdrop Shop Register', desc: 'Count change fast',           base: 24,  unlock: 1,  mg: 'register', p: { n: 5 } },
+    shelves: { name: 'Candy Shelf Stocker',   desc: 'Remember the pattern',        base: 26,  unlock: 1,  mg: 'shelves', p: { r: 5, start: 3 } },
+    lemon:   { name: 'Lemonade Stand',        desc: 'Pour to the line, let go',    base: 36,  unlock: 4,  mg: 'fill', p: { n: 4, s: 1 } },
+    recycle: { name: 'Recycling Sort',        desc: 'Left or right, fast',         base: 46,  unlock: 7,  mg: 'sort', p: { n: 12, s: 1 } },
+    pest:    { name: 'Gremlin Patrol',        desc: 'Bonk the gremlins',           base: 60,  unlock: 10, mg: 'whack', p: { n: 10, s: 1 } },
+    tutor:   { name: 'Math Tutor for Goblins',desc: 'Answer before they giggle',   base: 78,  unlock: 14, mg: 'quiz', p: { n: 6, s: 1 } },
+    monster: { name: 'Monster Truck Wash',    desc: 'Faster and tinier targets',   base: 100, unlock: 18, mg: 'wash', p: { n: 6, s: 1.7 } },
+    bakery:  { name: 'Fancy Bakery Register', desc: 'Big orders, big change',      base: 125, unlock: 22, mg: 'register', p: { n: 6, big: 1 } },
+    mega:    { name: 'Giant Mega Mart',       desc: 'Long shelf patterns',         base: 155, unlock: 26, mg: 'shelves', p: { r: 6, start: 5 } },
+    dragon:  { name: 'Dragon Dentist',        desc: 'Steady hands, big teeth',     base: 190, unlock: 30, mg: 'fill', p: { n: 5, s: 1.8 } }
   };
+  function unlocked(S, k) { return S.day >= HUSTLES[k].unlock; }
 
   var EVENTS = [
     { t: 'You found cash in an old jacket.', fn: function (S) { return +r5(S.billBudget * 0.35); } },
@@ -60,7 +70,7 @@
 
   function newState() {
     var S = {
-      day: 1, cash: 200, energy: 10, up: { shoes: 0, skills: 0, analyst: 0 }, coffees: 0,
+      day: 1, cash: 200, energy: 10, up: { shoes: 0, skills: 0, analyst: 0, luck: 0 }, coffees: 0,
       strikes: 0, clean: 0, over: false, overWhy: '', bills: [], nextId: 1,
       stocks: {}, nextRet: {}, news: [], tip: null, researched: false,
       stats: { earned: 0, paid: 0, billsPaid: 0, hustles: 0, trades: 0, peak: 200, late: 0 },
@@ -105,6 +115,8 @@
   function spendEnergy(S, n) { if (S.over || S.energy < n) return false; S.energy -= n; return true; }
   function finishHustle(S, kind, quality) {
     var pay = hustlePay(S, kind, quality);
+    S.lastLucky = Math.random() < 0.08 * S.up.luck;
+    if (S.lastLucky) pay = Math.round(pay * 1.6);
     S.cash += pay; S.stats.earned += pay; S.stats.hustles++;
     trackPeak(S);
     return pay;
@@ -146,9 +158,10 @@
     if (s.shares === 0) s.cost = 0;
     S.stats.trades++; trackPeak(S); return true;
   }
+  function tipAcc(S) { return Math.min(0.97, [0.62, 0.74, 0.84, 0.92][S.up.analyst] + 0.03 * S.up.luck); }
   function research(S, sym) {
     if (!spendEnergy(S, 1)) return null;
-    var acc = [0.62, 0.74, 0.84, 0.92][S.up.analyst];
+    var acc = tipAcc(S);
     var up = S.nextRet[sym] > 0, said = Math.random() < acc ? up : !up;
     S.tip = { sym: sym, day: S.day, up: said };
     return S.tip;
@@ -189,8 +202,14 @@
     S.day++; S.energy = maxEnergy(S); S.coffees = 0; S.tip = null;
     S.billBudget = budgetFor(S.day);
     spawnBills(S, sum);
-    if (Math.random() < 0.4) {
-      var e = pick(EVENTS), amt = e.fn(S);
+    Object.keys(HUSTLES).forEach(function (k) { if (HUSTLES[k].unlock === S.day) sum.lines.push('NEW HUSTLE UNLOCKED: ' + HUSTLES[k].name + '!'); });
+    if (S.up.luck > 0) {
+      var vs = pick(COMPANIES).sym, vu = S.nextRet[vs] > 0;
+      S.tip = { sym: vs, day: S.day, up: Math.random() < tipAcc(S) ? vu : !vu, vision: true };
+    }
+    if (Math.random() < 0.4 + 0.03 * S.up.luck) {
+      var good = Math.random() < 0.5 + 0.07 * S.up.luck, pool = EVENTS.filter(function (x) { return (x.fn({ billBudget: 100 }) > 0) === good; });
+      var e = pick(pool), amt = e.fn(S);
       if (amt < 0) amt = -Math.min(-amt, Math.max(0, S.cash)); // events never push cash below zero
       S.cash += amt; sum.event = { t: e.t, amt: amt };
     }
@@ -231,7 +250,7 @@
   function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)); } catch (e) { return null; } }
 
   root.PTDB = {
-    COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, TRADE_FEE: TRADE_FEE,
+    COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, unlocked: unlocked, tipAcc: tipAcc, TRADE_FEE: TRADE_FEE,
     newState: newState, maxEnergy: maxEnergy, net: net, owed: owed, money: money,
     spendEnergy: spendEnergy, finishHustle: finishHustle, hustlePay: hustlePay, payBill: payBill,
     buyUpgrade: buyUpgrade, upgCost: upgCost, buyCoffee: buyCoffee, coffeeCost: coffeeCost,

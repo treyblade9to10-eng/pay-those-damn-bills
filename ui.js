@@ -11,6 +11,8 @@
   var M = P.money;
   function dueText(b) { var d = b.due - S.day; return d <= 0 ? 'DUE TODAY' : d === 1 ? 'Due tomorrow' : 'Due in ' + d + ' days'; }
 
+  var MASCOT = '<svg class="mascot" viewBox="0 0 160 130"><ellipse cx="80" cy="122" rx="48" ry="7" fill="#00000033"/><ellipse cx="80" cy="76" rx="58" ry="44" fill="#ff7eb3" stroke="#3b2a5a" stroke-width="5"/><path d="M46 40 L40 14 L66 32 Z" fill="#ff7eb3" stroke="#3b2a5a" stroke-width="5" stroke-linejoin="round"/><path d="M114 40 L120 14 L94 32 Z" fill="#ff7eb3" stroke="#3b2a5a" stroke-width="5" stroke-linejoin="round"/><rect x="62" y="30" width="36" height="9" rx="4.5" fill="#3b2a5a"/><ellipse cx="80" cy="88" rx="22" ry="16" fill="#ffb1d1" stroke="#3b2a5a" stroke-width="5"/><circle cx="72" cy="88" r="3.5" fill="#3b2a5a"/><circle cx="88" cy="88" r="3.5" fill="#3b2a5a"/><circle cx="58" cy="66" r="6" fill="#3b2a5a"/><circle cx="102" cy="66" r="6" fill="#3b2a5a"/><circle cx="60" cy="64" r="2" fill="#fff"/><circle cx="104" cy="64" r="2" fill="#fff"/><rect x="50" y="108" width="14" height="14" rx="5" fill="#ff7eb3" stroke="#3b2a5a" stroke-width="4"/><rect x="96" y="108" width="14" height="14" rx="5" fill="#ff7eb3" stroke="#3b2a5a" stroke-width="4"/><circle cx="132" cy="34" r="14" fill="#ffc93c" stroke="#3b2a5a" stroke-width="4"/><text x="132" y="40" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#3b2a5a">$</text></svg>';
+  var BALL = '<svg class="ball" viewBox="0 0 80 80"><ellipse cx="40" cy="72" rx="22" ry="6" fill="#3b2a5a"/><path d="M22 66 Q40 56 58 66 L54 72 Q40 76 26 72 Z" fill="#ffc93c" stroke="#3b2a5a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="40" cy="38" r="26" fill="#b48cff" stroke="#3b2a5a" stroke-width="4"/><circle class="glow" cx="40" cy="38" r="19" fill="#e4d3ff"/><path class="sparkle" d="M40 22 L43 34 L55 38 L43 42 L40 54 L37 42 L25 38 L37 34 Z" fill="#fff"/></svg>';
   /* ---------- HUD ---------- */
   function hud() {
     $('hud').hidden = false; $('nav').hidden = false;
@@ -25,12 +27,13 @@
   function start() {
     $('hud').hidden = true; $('nav').hidden = true;
     var best = P.loadBest(), sv = P.loadSave();
-    screen.innerHTML = '<div style="padding-top:8vh"><h1 class="title">Pay Those<br><b>Damn</b><br>Bills</h1>' +
-      '<p style="margin-top:16px">Hustle for cash. Trade fake stocks. Beat the deadline. Every bill is bigger than the last.</p>' +
+    function letters(w, c) { return w.split('').map(function (ch, i) { return '<span class="' + c[i % c.length] + '">' + ch + '</span>'; }).join(''); }
+    screen.innerHTML = '<div>' + MASCOT + '<h1 class="title">' + letters('Pay Those', ['c1', 'c2', 'c3', 'c4']) + '<br>' + letters('DAMN', ['c2', 'c1', 'c4', 'c3']) + '<br>' + letters('Bills', ['c3', 'c4', 'c1', 'c2']) + '</h1>' +
+      '<p class="intro" style="margin-top:14px">Hustle for coins, peek at the Foreseer, trade fake stocks, and beat the deadlines. Every bill is bigger than the last!</p>' +
       (best ? '<div class="card soon"><div class="sub">Best run</div><div class="nm">' + best.days + ' days</div><div class="sub">Peak net worth ' + M(best.peak) + '</div></div>' : '') +
       (sv ? '<button class="btn big gold" id="bCont">CONTINUE (DAY ' + sv.day + ')</button>' : '') +
       '<button class="btn big ' + (sv ? '' : 'gold') + '" id="bNew">NEW GAME</button>' +
-      '<button class="btn big" id="bHow">HOW TO PLAY</button></div>';
+      '<button class="btn big pink" id="bHow">HOW TO PLAY</button></div>';
     $('bNew').onclick = function () { if (sv && !confirm('Start over? Your saved run will be erased.')) return; S = P.newState(); tab = 'bills'; P.save(S); go(); howTo(); };
     if (sv) $('bCont').onclick = function () { S = sv; go(); };
     $('bHow').onclick = howTo;
@@ -39,9 +42,9 @@
     var m = showModal('<h3>How it works</h3>' +
       '<div class="line"><b>Bills</b> have an amount and a deadline. Pay them in full before the day they are due or you get a late fee and a strike. 3 strikes and you are done. Seven clean days wipe one strike.</div>' +
       '<div class="line"><b>Energy</b> pays for every hustle and research. At zero you head to bed and a new day starts. Pay your bills first.</div>' +
-      '<div class="line"><b>Hustles</b> are skill games. Do them well and you earn more.</div>' +
+      '<div class="line"><b>Hustles</b> are skill games. Do them well and you earn more. New, better-paying hustles unlock as the days go by.</div>' +
       '<div class="line"><b>Market</b> is made-up companies. Prices move up and down every day. You can lose money, and a trade fee costs $2 every time.</div>' +
-      '<div class="line"><b>Shop</b> upgrades make you stronger. Bills keep growing, so you need them.</div>' +
+      '<div class="line"><b>Shop</b> upgrades make you stronger. The Foreseer brings you luck: lucky hustle payouts, better surprises and a free daily vision.</div>' +
       '<button class="btn big gold" id="mOk">LET\'S GO</button>');
     m.querySelector('#mOk').onclick = closeModal;
   }
@@ -98,11 +101,14 @@
 
   /* ---------- hustle ---------- */
   function renderHustle() {
-    var html = '<h2>Hustles</h2><p class="sub">Each one costs 1 energy. Better play = more cash.</p>';
+    var html = '<h2>Hustles</h2><p class="intro">Each one costs 1 energy. Better play = more coins. New ones open as the days go by!</p>', nextLock = null;
     Object.keys(P.HUSTLES).forEach(function (k) {
-      var H = P.HUSTLES[k], lo = P.hustlePay(S, k, 0), hi = P.hustlePay(S, k, 1);
-      html += '<div class="card"><div class="row"><div><div class="nm">' + H.name + '</div><div class="sub">' + H.desc + '</div></div><div class="amt">' + M(lo) + '-' + M(hi) + '</div></div><button class="btn big gold" style="margin-bottom:0" data-h="' + k + '"' + (S.energy < 1 ? ' disabled' : '') + '>WORK (1 ENERGY)</button></div>';
+      var H = P.HUSTLES[k];
+      if (!P.unlocked(S, k)) { if (!nextLock) nextLock = H; return; }
+      var lo = P.hustlePay(S, k, 0), hi = P.hustlePay(S, k, 1), fresh = H.unlock > 1 && S.day - H.unlock < 2;
+      html += '<div class="card"><div class="row"><div><div class="nm">' + H.name + (fresh ? '<span class="tag new">NEW</span>' : '') + '<span class="sub">' + H.desc + '</span></div></div><div class="amt">' + M(lo) + '-' + M(hi) + '</div></div><button class="btn big gold" style="margin-bottom:2px" data-h="' + k + '"' + (S.energy < 1 ? ' disabled' : '') + '>WORK (1 ENERGY)</button></div>';
     });
+    if (nextLock) html += '<div class="card locked"><div class="nm">' + nextLock.name + '<span class="sub">Unlocks on day ' + nextLock.unlock + ' (pays up to ' + M(P.hustlePay(S, Object.keys(P.HUSTLES).filter(function (k) { return P.HUSTLES[k] === nextLock; })[0], 1)) + ')</span></div></div>';
     if (S.energy < 1) html += '<button class="btn big" id="hDone">OUT OF ENERGY. SLEEP</button>';
     screen.innerHTML = html;
     Array.prototype.forEach.call(screen.querySelectorAll('[data-h]'), function (b) { b.onclick = function () { playHustle(b.dataset.h); }; });
@@ -111,12 +117,12 @@
   function playHustle(kind) {
     if (!P.spendEnergy(S, 1)) return toast('No energy left');
     hud();
-    var m = showModal('<div class="mini-host" id="mh"></div>');
-    miniStop = window.Mini.run(kind, m.querySelector('#mh'), function (q) {
+    var H = P.HUSTLES[kind], m = showModal('<div class="mini-host" id="mh"></div>');
+    miniStop = window.Mini.run(H.mg, H.p, m.querySelector('#mh'), function (q) {
       miniStop = null;
       var pay = P.finishHustle(S, kind, q); P.save(S);
-      var verdict = q > 0.85 ? 'Excellent' : q > 0.55 ? 'Solid' : q > 0.3 ? 'Meh' : 'Rough shift';
-      var m2 = showModal('<h3>' + verdict + '</h3><div class="amt" style="font-size:44px">+' + M(pay) + '</div><div class="btns"><button class="btn" id="rBack">BACK</button>' + (S.energy > 0 ? '<button class="btn gold" id="rAgain">AGAIN (1 ENERGY)</button>' : '') + '</div>');
+      var verdict = q > 0.85 ? 'Excellent!' : q > 0.55 ? 'Solid work' : q > 0.3 ? 'Meh' : 'Rough shift';
+      var m2 = showModal('<h3>' + verdict + (S.lastLucky ? ' <span class="tag lucky">LUCKY x1.6</span>' : '') + '</h3><div class="amt" style="font-size:46px">+' + M(pay) + '</div><div class="btns"><button class="btn" id="rBack">BACK</button>' + (S.energy > 0 ? '<button class="btn gold" id="rAgain">AGAIN (1 ENERGY)</button>' : '') + '</div>');
       hud();
       m2.querySelector('#rBack').onclick = function () { closeModal(); render(); if (S.energy <= 0) outOfEnergy(); };
       var ag = m2.querySelector('#rAgain'); if (ag) ag.onclick = function () { playHustle(kind); };
@@ -133,12 +139,12 @@
   function spark(hist, up) {
     var mn = Math.min.apply(0, hist), mx = Math.max.apply(0, hist), w = 90, hh = 34, n = hist.length;
     var pts = hist.map(function (v, i) { return (n < 2 ? w : i / (n - 1) * w).toFixed(1) + ',' + (hh - 3 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (hh - 6)).toFixed(1); }).join(' ');
-    return '<svg class="spark" viewBox="0 0 90 34"><polyline fill="none" stroke="' + (up ? '#2fbf71' : '#e5383b') + '" stroke-width="2.5" points="' + pts + '"/></svg>';
+    return '<svg class="spark" viewBox="0 0 90 34"><polyline fill="none" stroke="' + (up ? '#1fa37a' : '#f0506e') + '" stroke-width="2.5" points="' + pts + '"/></svg>';
   }
   function renderMarket() {
-    var html = '<h2>Fake Stock Market</h2><p class="sub">Made-up companies. $' + P.TRADE_FEE + ' fee per trade. Prices can drop.</p>';
+    var html = '<h2>Fake Stock Market</h2><p class="intro">Made-up companies. $' + P.TRADE_FEE + ' fee per trade. Prices can drop.</p>';
     if (S.news.length) html += '<div class="tip"><b>NEWS</b><br>' + S.news.join('<br>') + '</div>';
-    if (S.tip) { var cn = P.COMPANIES.filter(function (c) { return c.sym === S.tip.sym; })[0]; html += '<div class="tip"><b>ANALYST</b>: ' + cn.name + ' looks like it goes <b class="' + (S.tip.up ? 'up' : 'dn') + '">' + (S.tip.up ? 'UP' : 'DOWN') + '</b> tomorrow. Not guaranteed.</div>'; }
+    if (S.tip) { var cn = P.COMPANIES.filter(function (c) { return c.sym === S.tip.sym; })[0]; html += '<div class="tip"><b>' + (S.tip.vision ? 'THE FORESEER' : 'ANALYST') + '</b>: ' + cn.name + ' looks like it goes <b class="' + (S.tip.up ? 'up' : 'dn') + '">' + (S.tip.up ? 'UP' : 'DOWN') + '</b> tomorrow. Not guaranteed.</div>'; }
     P.COMPANIES.forEach(function (c) {
       var s = S.stocks[c.sym], prev = s.hist.length > 1 ? s.hist[s.hist.length - 2] : s.price, pct = (s.price / prev - 1) * 100;
       html += '<div class="card" data-s="' + c.sym + '"><div class="row"><div><div class="nm">' + c.sym + ' <span class="sub">' + c.name + '</span></div><div class="shares">' + (s.shares ? s.shares + (s.shares === 1 ? ' share' : ' shares') + ' - worth ' + M(s.shares * s.price) : 'You own none') + '</div></div>' + spark(s.hist, pct >= 0) +
@@ -168,11 +174,12 @@
 
   /* ---------- shop ---------- */
   function renderShop() {
-    var html = '<h2>Shop</h2><p class="sub">Bills only get bigger. Get stronger.</p>';
-    Object.keys(P.UPG).forEach(function (k) {
+    var html = '<h2>Shop</h2><p class="intro">Bills only get bigger. Get stronger!</p>';
+    ['luck', 'shoes', 'skills', 'analyst'].forEach(function (k) {
       var u = P.UPG[k], lvl = S.up[k], maxed = lvl >= u.max, c = P.upgCost(S, k);
-      html += '<div class="card"><div class="row"><div><div class="nm">' + u.name + '</div><div class="sub">' + u.desc + ' - Level ' + lvl + '/' + u.max + '</div></div><div class="amt">' + (maxed ? 'MAX' : M(c)) + '</div></div>' +
-        (maxed ? '' : '<button class="btn big ' + (S.cash >= c ? 'gold' : '') + '" style="margin-bottom:0" data-u="' + k + '">BUY</button>') + '</div>';
+      var luckInfo = k === 'luck' ? '<div class="sub" style="margin-top:4px">Now: ' + Math.round(lvl * 8) + '% lucky hustles, +' + lvl * 3 + '% tip accuracy' + (lvl ? ', free daily vision' : '') + '</div>' : '';
+      html += '<div class="card" ' + (k === 'luck' ? 'style="background:#ecdcff"' : '') + '><div class="row">' + (k === 'luck' ? BALL : '') + '<div style="flex:1"><div class="nm">' + u.name + '<span class="sub">' + u.desc + ' (Level ' + lvl + '/' + u.max + ')</span></div>' + luckInfo + '</div><div class="amt">' + (maxed ? 'MAX' : M(c)) + '</div></div>' +
+        (maxed ? '' : '<button class="btn big ' + (S.cash >= c ? (k === 'luck' ? 'grape' : 'gold') : '') + '" style="margin-bottom:2px" data-u="' + k + '">' + (k === 'luck' ? 'ASK THE FORESEER' : 'BUY') + '</button>') + '</div>';
     });
     html += '<div class="card"><div class="row"><div><div class="nm">Coffee</div><div class="sub">+3 energy today - ' + S.coffees + '/3 used</div></div><div class="amt">' + M(P.coffeeCost(S)) + '</div></div><button class="btn big" style="margin-bottom:0" id="cof"' + (S.coffees >= 3 ? ' disabled' : '') + '>DRINK UP</button></div>';
     screen.innerHTML = html;
