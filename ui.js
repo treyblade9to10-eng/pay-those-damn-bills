@@ -162,7 +162,7 @@
     if (S.tip) { var cn = P.COMPANIES.filter(function (c) { return c.sym === S.tip.sym; })[0]; html += '<div class="tip"><b>' + (S.tip.vision ? 'THE FORESEER' : 'ANALYST') + '</b>: ' + cn.name + ' looks like it goes <b class="' + (S.tip.up ? 'up' : 'dn') + '">' + (S.tip.up ? 'UP' : 'DOWN') + '</b> tomorrow. Not guaranteed.</div>'; }
     P.COMPANIES.forEach(function (c) {
       var s = S.stocks[c.sym], prev = s.hist.length > 1 ? s.hist[s.hist.length - 2] : s.price, pct = (s.price / prev - 1) * 100;
-      html += '<div class="card" data-s="' + c.sym + '"><div class="row"><div><div class="nm">' + c.sym + ' <span class="sub">' + c.name + '</span></div><div class="shares">' + (s.shares ? s.shares + (s.shares === 1 ? ' share' : ' shares') + ' - worth ' + M(s.shares * s.price) : 'You own none') + '</div></div>' + spark(s.hist, pct >= 0) +
+      html += '<div class="card" data-s="' + c.sym + '"><div class="row"><div><div class="nm">' + c.sym + ' <span class="rk rk-' + P.risk(c) + '">' + P.risk(c) + '</span><span class="sub">' + c.name + '</span></div><div class="shares">' + (s.shares ? s.shares + (s.shares === 1 ? ' share' : ' shares') + ' - worth ' + M(s.shares * s.price) : 'You own none') + '</div></div>' + spark(s.hist, pct >= 0) +
         '<div style="text-align:right"><div class="amt">' + M(s.price) + '</div><div class="sub ' + (pct >= 0 ? 'green' : 'red') + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%</div></div></div></div>';
     });
     screen.innerHTML = html;
@@ -171,7 +171,7 @@
   function stockModal(sym) {
     var c = P.COMPANIES.filter(function (x) { return x.sym === sym; })[0], s = S.stocks[sym];
     var pl = s.shares ? s.shares * s.price - s.cost : 0;
-    var m = showModal('<h3>' + sym + '</h3><div class="sub">' + c.name + '</div><div class="row"><div class="amt" style="font-size:40px">' + M(s.price) + '</div><div>' + spark(s.hist, s.hist[s.hist.length - 1] >= s.hist[0]) + '</div></div>' +
+    var m = showModal('<h3>' + sym + ' <span class="rk rk-' + P.risk(c) + '">' + P.risk(c) + '</span></h3><div class="sub">' + c.name + '</div><div class="row"><div class="amt" style="font-size:40px">' + M(s.price) + '</div><div>' + spark(s.hist, s.hist[s.hist.length - 1] >= s.hist[0]) + '</div></div>' +
       '<div class="line">Cash ' + M(S.cash) + '  |  Shares ' + s.shares + (s.shares ? '  |  <span class="' + (pl >= 0 ? 'up' : 'dn') + '">' + (pl >= 0 ? '+' : '') + M(pl) + '</span>' : '') + '</div>' +
       '<div class="sub" style="margin-top:8px">Buy</div><div class="btns"><button class="btn small" data-b="1">1</button><button class="btn small" data-b="5">5</button><button class="btn small" data-b="10">10</button><button class="btn small green" data-b="max">MAX</button></div>' +
       '<div class="sub" style="margin-top:8px">Sell</div><div class="btns"><button class="btn small" data-t="1">1</button><button class="btn small" data-t="5">5</button><button class="btn small" data-t="10">10</button><button class="btn small red" data-t="all">ALL</button></div>' +

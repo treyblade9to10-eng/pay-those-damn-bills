@@ -12,13 +12,21 @@
   /* ---------- fake companies ---------- */
   var COMPANIES = [
     { sym: 'SNX', name: 'Snaxly Foods', vol: 0.035, drift: 0.003, price: 42 },
-    { sym: 'HVR', name: 'Hoverboard Heroes', vol: 0.075, drift: 0.002, price: 18 },
+    { sym: 'HVR', name: 'Hoverboard Heroes', vol: 0.12, drift: 0.007, price: 18 },
     { sym: 'GYR', name: 'Gigabyte Gyros', vol: 0.05, drift: 0.003, price: 65 },
     { sym: 'LLM', name: 'Llama Logistics', vol: 0.03, drift: 0.004, price: 120 },
     { sym: 'NOO', name: 'Nebula Noodles', vol: 0.06, drift: 0.002, price: 27 },
-    { sym: 'TRB', name: 'Turbo Toasters', vol: 0.085, drift: 0.001, price: 9 },
-    { sym: 'PXP', name: 'Pixel Pets Inc.', vol: 0.095, drift: 0.002, price: 33 },
-    { sym: 'SUN', name: 'Sunny Solar Co.', vol: 0.045, drift: 0.003, price: 80 }
+    { sym: 'TRB', name: 'Turbo Toasters', vol: 0.14, drift: 0.009, price: 9 },
+    { sym: 'PXP', name: 'Pixel Pets Inc.', vol: 0.13, drift: 0.008, price: 33 },
+    { sym: 'SUN', name: 'Sunny Solar Co.', vol: 0.045, drift: 0.003, price: 80 },
+    { sym: 'BNK', name: 'Big Bunny Bank', vol: 0.02, drift: 0.003, price: 150 },
+    { sym: 'WAF', name: 'Waffle World', vol: 0.04, drift: 0.003, price: 54 },
+    { sym: 'GHO', name: 'Ghostly Gadgets', vol: 0.11, drift: 0.007, price: 22 },
+    { sym: 'BLB', name: 'Bubble Blimp Air', vol: 0.10, drift: 0.006, price: 38 },
+    { sym: 'YET', name: 'Yeti Ice Cream', vol: 0.065, drift: 0.003, price: 31 },
+    { sym: 'RKT', name: 'Rocket Raccoon Labs', vol: 0.18, drift: 0.016, price: 12 },
+    { sym: 'MEM', name: 'Meme Machine Co.', vol: 0.22, drift: 0.022, price: 6 },
+    { sym: 'DRG', name: 'Dragon Egg Mining', vol: 0.2, drift: 0.019, price: 15 }
   ];
   var HEAD_UP = ['{n} announces a surprise partnership', '{n} beats expectations', '{n} launches a hit product', '{n} CEO does a viral dance, sales jump'];
   var HEAD_DN = ['{n} recalls a product', '{n} loses a big customer', '{n} warehouse floods', '{n} CEO caught napping on a live stream'];
@@ -94,9 +102,9 @@
       var r = c.drift + c.vol * gauss();
       var cur = S.stocks[c.sym].price;
       r += (c.price - cur) / c.price * 0.012; // mild pull toward base
-      var ev = Math.random() < 0.035;
+      var ev = Math.random() < (c.vol > 0.1 ? 0.07 : 0.035);
       if (ev) r += (Math.random() < 0.5 ? -1 : 1) * rnd(0.12, 0.28);
-      S.nextRet[c.sym] = Math.max(-0.6, Math.min(0.6, r));
+      var cap = c.vol > 0.1 ? 0.85 : 0.6; S.nextRet[c.sym] = Math.max(-cap * 0.8, Math.min(cap, r));
     });
   }
   function net(S) {
@@ -223,7 +231,7 @@
       var np = Math.max(1, Math.round(s.price * (1 + r) * 100) / 100);
       sum.moves.push({ sym: c.sym, from: s.price, to: np, pct: (np / s.price - 1) * 100 });
       s.price = np; s.hist.push(np); if (s.hist.length > 20) s.hist.shift();
-      if (Math.abs(r) > 0.11) S.news.push((r > 0 ? pick(HEAD_UP) : pick(HEAD_DN)).replace('{n}', c.name));
+      if (Math.abs(r) > Math.max(0.11, c.vol * 1.8)) S.news.push((r > 0 ? pick(HEAD_UP) : pick(HEAD_DN)).replace('{n}', c.name));
     });
     sum.news = S.news.slice();
     rollNext(S);
@@ -277,11 +285,19 @@
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
   function save(S) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
-  function loadSave() { try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && !s.over ? s : null; } catch (e) { return null; } }
+  function loadSave() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s || s.over) return null;
+      COMPANIES.forEach(function (c) { if (!s.stocks[c.sym]) s.stocks[c.sym] = { price: c.price, hist: [c.price], shares: 0, cost: 0 }; });
+      if (COMPANIES.some(function (c) { return s.nextRet[c.sym] == null; })) rollNext(s);
+      return s;
+    } catch (e) { return null; }
+  }
+  function risk(c) { return c.vol >= 0.17 ? 'CHAOS' : c.vol >= 0.1 ? 'WILD' : c.vol >= 0.05 ? 'BOUNCY' : 'CALM'; }
   function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)); } catch (e) { return null; } }
 
   root.PTDB = {
-    ARC: ARC, arcScale: arcScale, arcBet: arcBet, arcSpeed: arcSpeed, arcIconAt: arcIconAt, arcPayout: arcPayout, arcEnter: arcEnter, arcSpinCost: arcSpinCost, arcCollect: arcCollect, COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, unlocked: unlocked, tipAcc: tipAcc, TRADE_FEE: TRADE_FEE,
+    ARC: ARC, arcScale: arcScale, arcBet: arcBet, arcSpeed: arcSpeed, arcIconAt: arcIconAt, arcPayout: arcPayout, arcEnter: arcEnter, arcSpinCost: arcSpinCost, arcCollect: arcCollect, risk: risk, COMPANIES: COMPANIES, UPG: UPG, HUSTLES: HUSTLES, unlocked: unlocked, tipAcc: tipAcc, TRADE_FEE: TRADE_FEE,
     newState: newState, maxEnergy: maxEnergy, net: net, owed: owed, money: money,
     spendEnergy: spendEnergy, finishHustle: finishHustle, hustlePay: hustlePay, payBill: payBill,
     buyUpgrade: buyUpgrade, upgCost: upgCost, buyCoffee: buyCoffee, coffeeCost: coffeeCost,
