@@ -108,10 +108,11 @@
       var lo = P.hustlePay(S, k, 0), hi = P.hustlePay(S, k, 1), fresh = H.unlock > 1 && S.day - H.unlock < 2;
       html += '<div class="card"><div class="row"><div><div class="nm">' + H.name + (fresh ? '<span class="tag new">NEW</span>' : '') + '<span class="sub">' + H.desc + '</span></div></div><div class="amt">' + M(lo) + '-' + M(hi) + '</div></div><button class="btn big gold" style="margin-bottom:2px" data-h="' + k + '"' + (S.energy < 1 ? ' disabled' : '') + '>WORK (1 ENERGY)</button></div>';
     });
-    var A = P.ARC;
-    if (S.day >= A.unlock) html += '<div class="card" style="background:#ffe1f0"><div class="row"><div class="nm">Reel Stopper<span class="sub">Arcade. ' + A.entry + ' energy to enter, then play as many spins as you like. Your timing decides everything.</span></div></div><button class="btn big pink" style="margin-bottom:2px" id="reelGo"' + (S.energy < A.entry ? ' disabled' : '') + '>ENTER (' + A.entry + ' ENERGY)</button></div>';
-    else html += '<div class="card locked"><div class="nm">Reel Stopper<span class="sub">Arcade unlocks on day ' + A.unlock + '</span></div></div>';
     if (nextLock) html += '<div class="card locked"><div class="nm">' + nextLock.name + '<span class="sub">Unlocks on day ' + nextLock.unlock + ' (pays up to ' + M(P.hustlePay(S, Object.keys(P.HUSTLES).filter(function (k) { return P.HUSTLES[k] === nextLock; })[0], 1)) + ')</span></div></div>';
+    var A = P.ARC, mm = '<h2>Moneymakers</h2><p class="intro">Bigger risk, bigger cash. Timing is everything.</p>';
+    if (S.day >= A.unlock) mm += '<div class="card" style="background:#ffe1f0"><div class="row"><div class="nm">Reel Stopper<span class="sub">Arcade. ' + A.entry + ' energy to enter, then play as many spins as you like. Your timing decides everything.</span></div></div><button class="btn big pink" style="margin-bottom:2px" id="reelGo"' + (S.energy < A.entry ? ' disabled' : '') + '>ENTER (' + A.entry + ' ENERGY)</button></div>';
+    else mm += '<div class="card locked"><div class="nm">Reel Stopper<span class="sub">Arcade unlocks on day ' + A.unlock + '</span></div></div>';
+    html = mm + '<h2 style="margin-top:16px">Hustles</h2>' + html.replace('<h2>Hustles</h2>', '');
     if (S.energy < 1) html += '<button class="btn big" id="hDone">OUT OF ENERGY. SLEEP</button>';
     screen.innerHTML = html;
     Array.prototype.forEach.call(screen.querySelectorAll('[data-h]'), function (b) { b.onclick = function () { playHustle(b.dataset.h); }; });

@@ -184,7 +184,7 @@
   })();
   function arcScale(S) { return Math.max(1, Math.round(budgetFor(S.day) / 55)); }
   function arcBet(S, tier) { return ARC.tiers[tier].b * arcScale(S); }
-  function arcSpeed(n, tier) { return (8 + 1.3 * n) * ARC.tiers[tier].speed; } // slots per second
+  function arcSpeed(n, tier) { return (12 + 1.9 * n) * ARC.tiers[tier].speed; } // slots per second
   function arcIconAt(reel, pos) { var N = ARC.N; return ARC.strips[reel][((Math.round(pos) % N) + N) % N]; }
   function arcPayout(S, icons, tier) {
     var bet = arcBet(S, tier);
@@ -254,6 +254,8 @@
       addBill(S, t.n, amt, dl);
       sum.lines.push('New bill: ' + t.n + ' ' + money(amt) + ', due in ' + dl + ' days.');
     }
+    var bigDay = S.day % 7 === 0 || S.day % 14 === 0;
+    if (S.day > 2 && !bigDay && Math.random() < 0.3) { sum.lines.push('No new bills today. Nice!'); sum.free = true; return; }
     mk(pick(BILL_TYPES), 1);
     if (S.day > 8 && Math.random() < Math.min(0.7, 0.05 * (S.day - 8))) mk(pick(BILL_TYPES), 1);
     if (S.day > 20 && Math.random() < 0.35) mk(pick(BILL_TYPES), 1.1);
